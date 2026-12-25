@@ -115,7 +115,7 @@ async function classifyPaperRelations(
         {
           role: "system",
           content:
-            "Classify each real paper's relationship to the failed experiment. Allowed relations: EXPLAINS, CONTRADICTS, SUPPORTS, RELATED. Return JSON: {\"items\":[{\"index\":0,\"relation\":\"EXPLAINS\"}]}.",
+            "You classify each REAL paper's relationship to a failed ML/science experiment. Be decisive — do NOT label everything RELATED. Definitions: EXPLAINS (reveals mechanism, confounder, tokenization/leakage/chunking flaw behind the failure), SUPPORTS (provides empirical evidence backing the negative finding), CONTRADICTS (shows the method CAN succeed under specific conditions or refutes the dead-end), RELATED (only loosely adjacent topic). Return JSON strictly as {\"items\":[{\"index\":0,\"relation\":\"EXPLAINS\"}]}.",
         },
         {
           role: "user",

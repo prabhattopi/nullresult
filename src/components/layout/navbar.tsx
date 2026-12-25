@@ -6,10 +6,10 @@ import { FlaskConical, Menu, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/constants";
 
 const ANCHOR_LINKS = [
-  { label: "Autopsy Studio", href: "/autopsy" },
-  { label: "Pipeline", href: "/#pipeline" },
-  { label: "Signal Map", href: "/#anatomy" },
-  { label: "Preview", href: "/#preview" },
+  { label: "Autopsy", href: "/autopsy" },
+  { label: "Dead-End Graph", href: "/graph" },
+  { label: "Pre-Flight", href: "/preflight" },
+  { label: "Overview", href: "/#pipeline" },
 ] as const;
 
 export function Navbar() {
@@ -53,7 +53,7 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/8 px-3 py-1 font-mono text-[11px] text-emerald-300">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            PHASE 4 · CITATIONS LIVE
+            PHASE 5 · GRAPH LIVE
           </span>
           <Link
             href="/autopsy"
@@ -92,7 +92,7 @@ export function Navbar() {
             <div className="mt-2 border-t border-border-subtle pt-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/8 px-3 py-1 font-mono text-[11px] text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                PHASE 4 · CITATIONS LIVE
+                PHASE 5 · GRAPH LIVE
               </span>
             </div>
           </div>

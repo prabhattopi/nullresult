@@ -23,6 +23,7 @@ import { AutopsyReport } from "@/components/autopsy/autopsy-report";
 import type { LiteratureStats } from "@/components/autopsy/verified-papers-panel";
 import { SAMPLE_ARTIFACTS, type SampleArtifact } from "@/data/sample-artifacts";
 import { parseExperimentArtifact } from "@/lib/parser";
+import { saveUserRecord } from "@/lib/storage/local-store";
 import { cn, shortHash } from "@/lib/utils";
 import type {
   NullResultRecord,
@@ -200,11 +201,12 @@ export function IngestionStudio() {
         if (!res.ok || !data.ok || !data.papers) {
           throw new Error(data.error || "Failed to verify papers.");
         }
-        setRecord((prev) =>
-          prev && prev.id === targetRecord.id
-            ? { ...prev, papers: data.papers ?? [] }
-            : prev
-        );
+        setRecord((prev) => {
+          if (!prev || prev.id !== targetRecord.id) return prev;
+          const updated = { ...prev, papers: data.papers ?? [] };
+          saveUserRecord(updated);
+          return updated;
+        });
         setPaperStats(data.stats ?? null);
       } catch (err) {
         setPaperError(
@@ -269,6 +271,7 @@ export function IngestionStudio() {
       }
 
       setRecord(payload.record);
+      saveUserRecord(payload.record);
       setTimings(payload.timings ?? null);
       setPaperStats(null);
       setPaperError(null);

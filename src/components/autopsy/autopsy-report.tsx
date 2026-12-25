@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Clock,
   Cpu,
@@ -375,6 +377,29 @@ export function AutopsyReport({
             onVerify={onVerifyPapers}
           />
         )}
+
+        {/* Quick next actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-400/25 bg-sky-400/6 px-4 py-3">
+          <p className="text-xs text-muted">
+            Saved locally to your Dead-End Library. Inspect its interactive graph
+            or test future ideas against it.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/graph"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-400/12 px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-sky-400/20"
+            >
+              View Dead-End Graph
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/preflight"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/12 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
+            >
+              Pre-Flight Check
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   );
