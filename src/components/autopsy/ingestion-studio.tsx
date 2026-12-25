@@ -20,10 +20,15 @@ import {
   Upload,
 } from "lucide-react";
 import { AutopsyReport } from "@/components/autopsy/autopsy-report";
+import type { LiteratureStats } from "@/components/autopsy/verified-papers-panel";
 import { SAMPLE_ARTIFACTS, type SampleArtifact } from "@/data/sample-artifacts";
 import { parseExperimentArtifact } from "@/lib/parser";
 import { cn, shortHash } from "@/lib/utils";
-import type { NullResultRecord, ParsedArtifact } from "@/types/nullresult";
+import type {
+  NullResultRecord,
+  ParsedArtifact,
+  VerifiedPaper,
+} from "@/types/nullresult";
 
 interface HealthStatus {
   hasGemini: boolean;
@@ -80,6 +85,9 @@ export function IngestionStudio() {
   const [runError, setRunError] = useState<string | null>(null);
   const [record, setRecord] = useState<NullResultRecord | null>(null);
   const [timings, setTimings] = useState<AutopsyTimings | null>(null);
+  const [paperStats, setPaperStats] = useState<LiteratureStats | null>(null);
+  const [isVerifyingPapers, setIsVerifyingPapers] = useState(false);
+  const [paperError, setPaperError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -167,6 +175,50 @@ export function IngestionStudio() {
     window.setTimeout(() => setCopiedHash(false), 1800);
   }, [parsed]);
 
+  const runLiteratureVerification = useCallback(
+    async (targetRecord: NullResultRecord) => {
+      setIsVerifyingPapers(true);
+      setPaperError(null);
+      try {
+        const res = await fetch("/api/verify-papers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            queries: targetRecord.searchQueries,
+            title: targetRecord.title,
+            hypothesis: targetRecord.hypothesis,
+            rootCause: targetRecord.rootCause,
+            tags: targetRecord.tags,
+          }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          error?: string;
+          papers?: VerifiedPaper[];
+          stats?: LiteratureStats;
+        };
+        if (!res.ok || !data.ok || !data.papers) {
+          throw new Error(data.error || "Failed to verify papers.");
+        }
+        setRecord((prev) =>
+          prev && prev.id === targetRecord.id
+            ? { ...prev, papers: data.papers ?? [] }
+            : prev
+        );
+        setPaperStats(data.stats ?? null);
+      } catch (err) {
+        setPaperError(
+          err instanceof Error
+            ? err.message
+            : "Could not reach scholarly verification APIs."
+        );
+      } finally {
+        setIsVerifyingPapers(false);
+      }
+    },
+    []
+  );
+
   const handleClear = useCallback(() => {
     setRawInput("");
     setFileName(null);
@@ -175,6 +227,8 @@ export function IngestionStudio() {
     setRunError(null);
     setRecord(null);
     setTimings(null);
+    setPaperStats(null);
+    setPaperError(null);
     setParsed(null);
   }, []);
 
@@ -216,11 +270,15 @@ export function IngestionStudio() {
 
       setRecord(payload.record);
       setTimings(payload.timings ?? null);
+      setPaperStats(null);
+      setPaperError(null);
       window.setTimeout(() => {
         document
           .getElementById("autopsy-report")
           ?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 120);
+      // Automatically trigger Stage 3 live scholarly verification (OpenAlex + arXiv + S2)
+      void runLiteratureVerification(payload.record);
     } catch (error) {
       setRunError(
         error instanceof Error ? error.message : "Failed to run AI autopsy."
@@ -230,7 +288,7 @@ export function IngestionStudio() {
       setIsRunning(false);
       setRunStage("");
     }
-  }, [rawInput, fileName, authorName]);
+  }, [rawInput, fileName, authorName, runLiteratureVerification]);
 
   const badge = parsed ? SOURCE_BADGE[parsed.sourceType] : null;
   const BadgeIcon = badge?.icon ?? FileText;
@@ -697,7 +755,16 @@ export function IngestionStudio() {
       </div>
 
       {/* Live Autopsy Report Output */}
-      {record && <AutopsyReport record={record} timings={timings} />}
+      {record && (
+        <AutopsyReport
+          record={record}
+          timings={timings}
+          paperStats={paperStats}
+          isVerifyingPapers={isVerifyingPapers}
+          paperError={paperError}
+          onVerifyPapers={() => void runLiteratureVerification(record)}
+        />
+      )}
     </div>
   );
 }

@@ -16,6 +16,10 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
+import {
+  VerifiedPapersPanel,
+  type LiteratureStats,
+} from "@/components/autopsy/verified-papers-panel";
 import { cn, formatAcademicDate, shortHash } from "@/lib/utils";
 import { VERDICT_META, type NullResultRecord } from "@/types/nullresult";
 
@@ -26,6 +30,10 @@ interface AutopsyReportProps {
     groqMs: number;
     totalMs: number;
   } | null;
+  paperStats?: LiteratureStats | null;
+  isVerifyingPapers?: boolean;
+  paperError?: string | null;
+  onVerifyPapers?: () => void;
 }
 
 function ScoreBar({
@@ -54,7 +62,14 @@ function ScoreBar({
   );
 }
 
-export function AutopsyReport({ record, timings }: AutopsyReportProps) {
+export function AutopsyReport({
+  record,
+  timings,
+  paperStats = null,
+  isVerifyingPapers = false,
+  paperError = null,
+  onVerifyPapers,
+}: AutopsyReportProps) {
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const verdictMeta = VERDICT_META[record.reviewer.verdict];
 
@@ -331,10 +346,10 @@ export function AutopsyReport({ record, timings }: AutopsyReportProps) {
           <div className="rounded-xl border border-border-subtle bg-background/60 p-4">
             <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-violet-300">
               <Search className="h-3.5 w-3.5" />
-              Scholarly Verification Queries (Phase 4 Live)
+              Scholarly Verification Queries (Live)
             </p>
             <p className="mt-1 text-[11px] text-muted">
-              Generated directly from your failure anatomy — ready to query
+              Generated directly from your failure anatomy and dispatched to
               OpenAlex, arXiv &amp; Semantic Scholar.
             </p>
             <div className="mt-3 flex flex-col gap-2">
@@ -349,6 +364,17 @@ export function AutopsyReport({ record, timings }: AutopsyReportProps) {
             </div>
           </div>
         </div>
+
+        {/* Live Multi-Source Verified Papers */}
+        {onVerifyPapers && (
+          <VerifiedPapersPanel
+            papers={record.papers}
+            stats={paperStats}
+            isLoading={isVerifyingPapers}
+            error={paperError}
+            onVerify={onVerifyPapers}
+          />
+        )}
       </div>
     </section>
   );

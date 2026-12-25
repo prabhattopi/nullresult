@@ -32,8 +32,8 @@ const BUILD_PHASES = [
   { num: "1", label: "Scaffold & Design System", status: "Done" },
   { num: "2", label: "Schema & .ipynb Parser", status: "Done" },
   { num: "3", label: "Gemini + Groq Reviewer #2", status: "Done" },
-  { num: "4", label: "OpenAlex / arXiv Live Verify", status: "Next" },
-  { num: "5", label: "React Flow Graph & Pre-Flight", status: "Queued" },
+  { num: "4", label: "OpenAlex / arXiv Live Verify", status: "Done" },
+  { num: "5", label: "React Flow Graph & Pre-Flight", status: "Next" },
   { num: "6", label: "Anti-Paper Card & Adaption Labs", status: "Queued" },
   { num: "7", label: "Deploy & Devpost Dossier", status: "Queued" },
 ];
@@ -281,7 +281,7 @@ export default function HomePage() {
               Phase-by-Phase Build Progress
             </h3>
             <span className="font-mono text-[11px] text-emerald-300">
-              3 / 7 Complete
+              4 / 7 Complete
             </span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
