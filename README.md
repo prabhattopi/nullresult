@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./public/thumbnail.jpg" alt="NullResult — The Anti-Paper Engine" width="100%" />
+</p>
+
 # NullResult — The Anti-Paper Engine
 
 > **Turn failed experiments into verified, citable, searchable science.**  
@@ -49,7 +53,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Adaption Labs Pipeline
+## Adaption Labs Live Dataset
+
+A live structured dataset exported from NullResult is uploaded on **Adaption Labs**:
+- **Dataset:** `nullresult_adaption_dataset.csv`
+- **Dataset ID:** `82e1ddc9-064e-4335-b874-01fb35cdd56d`
+
+To reproduce or append new records:
 
 1. Open `/library` and click **Adaption CSV**.
 2. Save the file as `scripts/nullresult_adaption_dataset.csv`.
