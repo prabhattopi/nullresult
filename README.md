@@ -1,82 +1,78 @@
 # NullResult — The Anti-Paper Engine
 
 > **Turn failed experiments into verified, citable, searchable science.**  
-> Built for **SLAY HACKS 2026** | Open-Ended AI Track
+> Built for **SLAY HACKS 2026** | Global AI Hackathon (Open-Ended AI)
 
-Science suffers from **publication bias**: only positive results get published, while thousands of dead-end hypotheses, broken ablations, and hidden confounders vanish into abandoned Jupyter notebooks. **NullResult** transforms messy failed experiments into structured, peer-checked, citation-verified **Dead-End Knowledge Graphs** and citable **Null-Result Cards ("Anti-Papers")**.
-
----
-
-## Key Features (Roadmap)
-
-- **Notebook & Log Autopsy** — Paste/upload `.ipynb`, stack traces, or lab notes.
-- **Dual-Model AI Autopsy + Reviewer #2** — Structured extraction (`Gemini 3.8 Flash`) cross-examined by an adversarial critic (`Groq`) to separate *true scientific dead-ends* from simple bugs or data leakage.
-- **Real Academic Verification** — Live queries against **OpenAlex**, **arXiv**, and **Semantic Scholar** (zero hallucinated DOIs!).
-- **Interactive Dead-End Knowledge Graph** — Explore `Hypothesis → Method → Failure Condition → Hidden Confounder → Verified Papers → Safe Pivot` with React Flow.
-- **Pre-Flight Collision Checker** — Test an experiment idea *before* burning GPU hours to check if someone already hit the same dead-end.
-- **Citable Null-Result Card ("Anti-Paper")** — BibTeX, LaTeX, Markdown, SHA-256 Reproducibility Fingerprint, and Print-to-PDF export.
-- **Adaption Labs Pipeline** — Export anonymized JSONL records ready for `pip install adaption` (Adaptive Data Forge & custom model tuning).
+Scientific journals suffer from severe **publication bias**: positive results get published while thousands of dead-end hypotheses, broken ablations, and hidden confounders vanish into abandoned notebooks. **NullResult** transforms messy `.ipynb` Jupyter notebooks, training logs, and lab notes into **peer-reviewed, citation-verified Dead-End Knowledge Graphs** and citable **Null-Result Cards ("Anti-Papers")**.
 
 ---
 
-## Tech Stack (100% Free Tier, Latest)
+## Core Modules
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript 5 |
-| Styling & UI | Tailwind CSS v4, Lucide Icons |
-| Graph Visualization | React Flow (`@xyflow/react`) |
-| Validation | Zod |
-| AI Extraction | Google AI Studio (`@google/genai` — Gemini Flash) |
-| Adversarial Critic | Groq (`groq-sdk` — Qwen / GPT-OSS) |
-| Academic APIs | OpenAlex, arXiv, Semantic Scholar |
-| Dataset Optimization | Adaption Labs (`adaption` Python SDK) |
-| Optional Database | Supabase (Postgres + `pgvector`) |
-| Hosting | Vercel |
+| Route | Module | What It Does |
+|---|---|---|
+| `/` | Overview | Product vision, sample Anti-Paper preview, semantic signal legend, and 4-step architecture |
+| `/autopsy` | **Autopsy Studio** | Drag-drop `.ipynb` / `.log` / `.md` → SHA-256 fingerprint → **Gemini** failure anatomy → **Groq Reviewer #2** adversarial audit → **Live OpenAlex / arXiv / Semantic Scholar** verification |
+| `/graph` | **Dead-End Knowledge Graph** | Interactive React Flow DAG connecting `Hypothesis → Dead-End → Confounder → Verified Papers → Safe Pivot` (Single Experiment & Global Dead-End Map + Inspector Drawer + `?record=` deep-links) |
+| `/preflight` | **Pre-Flight Collision Checker** | Paste a *planned* experiment idea before burning GPU hours → computes collision risk (0–100), matches known dead-ends (with Rigor score & verdict), and suggests `<1 hr` sanity checks & Safe Pivots |
+| `/library` | **Anti-Paper Library** | Searchable archive with Citable Anti-Paper modal (**BibTeX**, **Markdown**, **Print-to-PDF**), **Supabase Postgres** cloud sync, and **Adaption Labs CSV / JSONL** export |
 
 ---
 
-## Getting Started (Local Development)
+## Tech Stack
+
+- **Frontend:** Next.js 16.5 (App Router, Turbopack), React 19.3, TypeScript 5, Tailwind CSS v4, Lucide Icons
+- **Knowledge Graph:** React Flow (`@xyflow/react` v13)
+- **Validation & Integrity:** Zod v4 + Web Crypto SHA-256 reproducibility fingerprints
+- **Dual-Model AI Engine:** Google Gemini (`@google/genai`) + Groq adversarial critic (`groq-sdk`, `qwen/qwen3.8-27b`)
+- **Live Citation Verification:** OpenAlex API (Polite Pool), arXiv Atom API, Semantic Scholar Graph API — **0 LLM-invented DOIs**
+- **Sponsor Integration:** **Adaption Labs** (`scripts/adaption_forge.py` via `pip install adaption`)
+- **Cloud Database:** Supabase PostgreSQL (`supabase/schema.sql`) supporting latest Publishable Keys (`sb_publishable_...`)
+- **Deployment:** Vercel
+
+---
+
+## Quick Start (Local Development)
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Configure environment variables (optional — Demo Mode works out of the box!)
+# 2. Copy env template & fill your API keys
 cp .env.example .env.local
 
-# 3. Run the development server
+# 3. (Optional) Run supabase/schema.sql inside Supabase SQL Editor
+
+# 4. Run development server
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Adaption Labs Pipeline
+
+1. Open `/library` and click **Adaption CSV**.
+2. Save the file as `scripts/nullresult_adaption_dataset.csv`.
+3. Install the official SDK and run:
+
+```bash
+pip install adaption
+export ADAPTION_API_KEY="your_key_here"
+python scripts/adaption_forge.py
+```
+
 ---
 
-## Project Structure
+## Environment Variables
 
-```text
-nullresult/
-├── .env.example              # Safe environment variable template
-├── .gitignore                # Protects secrets, node_modules, build artifacts
-├── LICENSE                   # MIT open-source license
-├── next.config.ts            # Next.js 16 + Turbopack config
-├── src/
-│   ├── app/                  # App Router pages & API route handlers
-│   │   ├── globals.css       # Tailwind v4 design tokens & scientific lab theme
-│   │   ├── layout.tsx        # Root layout, fonts, metadata, navbar & footer
-│   │   └── page.tsx          # Hero landing page & live preview
-│   ├── components/
-│   │   ├── layout/           # Navbar, Footer, shared chrome
-│   │   └── ui/               # Reusable primitive UI components (added per phase)
-│   ├── lib/
-│   │   ├── constants.ts      # Brand metadata, nav links, semantic color legend
-│   │   ├── env.ts            # Safe server/client environment reader
-│   │   └── utils.ts          # Class-name helper & formatting utilities
-│   ├── types/                # Domain TypeScript types & Zod schemas (Phase 2)
-│   └── data/                 # Realistic pre-seeded failed experiments (Phase 2)
-└── scripts/                  # Adaption Labs dataset pipeline scripts (Phase 6)
-```
+See [`.env.example`](./.env.example). **Never commit `.env.local`.**
+
+- `GEMINI_API_KEY`, `GEMINI_MODEL`
+- `GROQ_API_KEY`, `GROQ_MODEL`
+- `OPENALEX_CONTACT_EMAIL`
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `ADAPTION_API_KEY`
+- `NEXT_PUBLIC_APP_URL`
 
 ---
 

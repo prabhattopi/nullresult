@@ -4,8 +4,8 @@ export const APP_CONFIG = {
   description:
     "Turn failed experiments into verified, citable Dead-End Knowledge Graphs backed by real published literature.",
   hackathon: "SLAY HACKS 2026",
-  version: "0.1.0",
-  repoUrl: "https://github.com/your-username/nullresult",
+  version: "1.0.0",
+  repoUrl: "https://github.com/prabhattopi/nullresult",
 } as const;
 
 export interface NavItem {
