@@ -59,6 +59,10 @@ A live structured dataset exported from NullResult is uploaded on **Adaption Lab
 - **Dataset:** `nullresult_adaption_dataset.csv`
 - **Dataset ID:** `82e1ddc9-064e-4335-b874-01fb35cdd56d`
 
+<p align="center">
+  <img src="./public/adaption-dataset.png" alt="NullResult live dataset on Adaption Labs" width="100%" />
+</p>
+
 To reproduce or append new records:
 
 1. Open `/library` and click **Adaption CSV**.
