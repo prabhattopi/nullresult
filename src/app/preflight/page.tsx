@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PreflightChecker } from "@/components/preflight/preflight-checker";
 
@@ -24,7 +25,15 @@ export default function PreflightPage() {
         </p>
       </header>
 
-      <PreflightChecker />
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-border-subtle bg-surface/60 p-10 text-center font-mono text-xs text-muted">
+            Loading Pre-Flight Collision Checker…
+          </div>
+        }
+      >
+        <PreflightChecker />
+      </Suspense>
     </div>
   );
 }

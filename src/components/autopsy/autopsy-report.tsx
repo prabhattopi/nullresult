@@ -386,7 +386,7 @@ export function AutopsyReport({
           </p>
           <div className="flex flex-wrap gap-2">
             <Link
-              href="/graph"
+              href={`/graph?record=${encodeURIComponent(record.id)}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-400/12 px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-sky-400/20"
             >
               View Dead-End Graph
@@ -397,6 +397,12 @@ export function AutopsyReport({
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/12 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
             >
               Pre-Flight Check
+            </Link>
+            <Link
+              href="/library"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/40 bg-violet-400/12 px-3 py-1.5 text-xs font-semibold text-violet-100 hover:bg-violet-400/20"
+            >
+              Cite / Export
             </Link>
           </div>
         </div>

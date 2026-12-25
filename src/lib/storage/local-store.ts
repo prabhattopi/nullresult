@@ -31,6 +31,7 @@ export function saveUserRecord(record: NullResultRecord): void {
     );
     const next = [record, ...filtered].slice(0, 30);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("nullresult:records-updated"));
   } catch {
     // Ignore quota errors gracefully
   }

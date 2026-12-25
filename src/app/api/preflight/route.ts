@@ -14,6 +14,7 @@ const CandidateSchema = z.object({
   safePivot: z.string(),
   verdict: z.string(),
   severityScore: z.number(),
+  rigorScore: z.number().optional(),
 });
 
 const PreflightRequestSchema = z.object({

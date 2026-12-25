@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { KnowledgeGraphStudio } from "@/components/graph/knowledge-graph-studio";
 
@@ -19,13 +20,21 @@ export default function GraphPage() {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Inspect how failed hypotheses, hidden confounders, verified papers, and
-          recommended pivots connect. Run an autopsy in{" "}
-          <span className="text-foreground">/autopsy</span> and it appears right
-          here automatically.
+          recommended pivots connect. Click{" "}
+          <span className="text-foreground">View Dead-End Graph</span> after any
+          autopsy to jump directly into its live causal map.
         </p>
       </header>
 
-      <KnowledgeGraphStudio />
+      <Suspense
+        fallback={
+          <div className="flex h-[560px] items-center justify-center rounded-2xl border border-border-strong bg-surface/60 font-mono text-xs text-muted">
+            Loading Dead-End Knowledge Graph…
+          </div>
+        }
+      >
+        <KnowledgeGraphStudio />
+      </Suspense>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Background,
   BackgroundVariant,
@@ -20,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { DeadEndNode } from "@/components/graph/dead-end-node";
-import { SEEDED_RECORDS } from "@/data/seeded-records";
 import { SIGNAL_LEGEND } from "@/lib/constants";
 import {
   buildGlobalKnowledgeGraph,
@@ -28,35 +28,34 @@ import {
   type DeadEndFlowNode,
   type DeadEndNodeData,
 } from "@/lib/graph/build-graph";
-import { getAllRecords } from "@/lib/storage/local-store";
+import { useNullResultRecords } from "@/lib/storage/use-nullresult-records";
 import { cn } from "@/lib/utils";
 
 const nodeTypes: NodeTypes = {
   deadEndNode: DeadEndNode,
 };
 
-const subscribeNoop = () => () => {};
-
 export function KnowledgeGraphStudio() {
-  // Hydration-safe read of localStorage-merged records after mount
-  const isClient = useSyncExternalStore(
-    subscribeNoop,
-    () => true,
-    () => false
-  );
-  const records = useMemo(
-    () => (isClient ? getAllRecords() : SEEDED_RECORDS),
-    [isClient]
-  );
+  const searchParams = useSearchParams();
+  const requestedRecordId = searchParams.get("record");
 
+  const records = useNullResultRecords();
   const [mode, setMode] = useState<"global" | "single">("single");
-  const [selectedRecordId, setSelectedRecordId] = useState<string>(
-    SEEDED_RECORDS[0].id
-  );
+  const [selectedRecordId, setSelectedRecordId] = useState<string>("");
   const [selectedNode, setSelectedNode] = useState<DeadEndNodeData | null>(null);
 
-  const activeRecord =
-    records.find((r) => r.id === selectedRecordId) ?? records[0];
+  // Priority: 1. user dropdown choice -> 2. ?record= URL param -> 3. latest live record -> 4. first record
+  const resolvedId =
+    (selectedRecordId && records.some((r) => r.id === selectedRecordId)
+      ? selectedRecordId
+      : null) ||
+    (requestedRecordId && records.some((r) => r.id === requestedRecordId)
+      ? requestedRecordId
+      : null) ||
+    records.find((r) => !r.isSeeded)?.id ||
+    records[0].id;
+
+  const activeRecord = records.find((r) => r.id === resolvedId) ?? records[0];
 
   const { nodes, edges } = useMemo(() => {
     if (mode === "global") return buildGlobalKnowledgeGraph(records);
@@ -65,6 +64,11 @@ export function KnowledgeGraphStudio() {
 
   const totalPapers = useMemo(
     () => records.reduce((sum, r) => sum + r.papers.length, 0),
+    [records]
+  );
+
+  const liveCount = useMemo(
+    () => records.filter((r) => !r.isSeeded).length,
     [records]
   );
 
@@ -114,11 +118,12 @@ export function KnowledgeGraphStudio() {
                 setSelectedNode(null);
               }}
               aria-label="Select experiment record"
-              className="max-w-[300px] rounded-xl border border-border-strong bg-background/80 px-3 py-2 text-xs text-foreground focus:border-rose-400/60 focus:outline-none"
+              className="max-w-[340px] rounded-xl border border-border-strong bg-background/80 px-3 py-2 text-xs text-foreground focus:border-rose-400/60 focus:outline-none"
             >
               {records.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.isSeeded ? "[Seed]" : "[Live]"} {r.id} · {r.title.slice(0, 42)}…
+                  {r.isSeeded ? "[Seed]" : "[Live]"} {r.id} ({r.papers.length} refs) ·{" "}
+                  {r.title.slice(0, 36)}…
                 </option>
               ))}
             </select>
@@ -128,12 +133,13 @@ export function KnowledgeGraphStudio() {
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-muted">
           <span className="rounded-md border border-border-subtle bg-background/60 px-2 py-1">
             {records.length} Dead-Ends
+            {liveCount > 0 ? ` (${liveCount} Live)` : ""}
           </span>
           <span className="rounded-md border border-border-subtle bg-background/60 px-2 py-1">
             {totalPapers} Verified Citations
           </span>
           <Link
-            href="/preflight"
+            href={`/preflight?record=${encodeURIComponent(activeRecord.id)}`}
             className="inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-1 text-emerald-200 hover:bg-emerald-400/20"
           >
             <ShieldAlert className="h-3 w-3" />
@@ -141,6 +147,30 @@ export function KnowledgeGraphStudio() {
           </Link>
         </div>
       </div>
+
+      {/* Active record summary pill when in Single mode */}
+      {mode === "single" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-background/50 px-4 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                activeRecord.isSeeded
+                  ? "border-border-strong bg-surface text-muted"
+                  : "border-emerald-400/40 bg-emerald-400/12 text-emerald-300"
+              )}
+            >
+              {activeRecord.isSeeded ? "SEEDED BENCHMARK" : "LIVE AUTOPSY RECORD"}
+            </span>
+            <span className="font-mono text-rose-300">{activeRecord.id}</span>
+            <span className="text-foreground font-medium">{activeRecord.title}</span>
+          </div>
+          <span className="font-mono text-[10px] text-violet-300">
+            Showing {Math.min(activeRecord.papers.length, 6)} of{" "}
+            {activeRecord.papers.length} verified paper(s)
+          </span>
+        </div>
+      )}
 
       {/* Legend strip */}
       <div className="flex flex-wrap items-center gap-4 px-1 font-mono text-[10px] text-muted">
@@ -159,17 +189,17 @@ export function KnowledgeGraphStudio() {
       <div className="grid gap-4 lg:grid-cols-12">
         <div
           className={cn(
-            "relative h-[580px] overflow-hidden rounded-2xl border border-border-strong bg-[#07090d]",
+            "relative h-[600px] overflow-hidden rounded-2xl border border-border-strong bg-[#07090d]",
             selectedNode ? "lg:col-span-8" : "lg:col-span-12"
           )}
         >
           <ReactFlow
-            key={`${mode}-${mode === "single" ? activeRecord.id : records.length}`}
+            key={`${mode}-${mode === "single" ? `${activeRecord.id}-${activeRecord.papers.length}` : `${records.length}-${totalPapers}`}`}
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
             fitView
-            fitViewOptions={{ padding: 0.18 }}
+            fitViewOptions={{ padding: 0.16 }}
             className="dark"
             onNodeClick={(_, node) => {
               const flowNode = node as DeadEndFlowNode;
@@ -269,6 +299,13 @@ export function KnowledgeGraphStudio() {
                   {selectedNode.recordId}
                 </span>
               </p>
+              <Link
+                href={`/preflight?record=${encodeURIComponent(selectedNode.recordId)}`}
+                className="inline-flex items-center justify-between rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-medium text-amber-100 hover:bg-amber-400/20"
+              >
+                Test Similar Idea in Pre-Flight
+                <ShieldAlert className="h-3.5 w-3.5" />
+              </Link>
               <Link
                 href="/autopsy"
                 className="inline-flex items-center justify-between rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-2 text-xs font-medium text-foreground hover:border-rose-400/50"

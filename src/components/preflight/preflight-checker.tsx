@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,8 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { SEEDED_RECORDS } from "@/data/seeded-records";
-import { getAllRecords } from "@/lib/storage/local-store";
+import { useNullResultRecords } from "@/lib/storage/use-nullresult-records";
 import { cn } from "@/lib/utils";
 
 interface Advisory {
@@ -34,6 +34,7 @@ interface MatchItem {
     failureCondition: string;
     verdict: string;
     severityScore: number;
+    rigorScore?: number;
   };
   lexicalScore: number;
 }
@@ -78,20 +79,18 @@ const DECISION_STYLE = {
   },
 } as const;
 
-const subscribeNoop = () => () => {};
-
 export function PreflightChecker() {
-  const isClient = useSyncExternalStore(
-    subscribeNoop,
-    () => true,
-    () => false
-  );
-  const records = useMemo(
-    () => (isClient ? getAllRecords() : SEEDED_RECORDS),
-    [isClient]
-  );
+  const searchParams = useSearchParams();
+  const focusRecordId = searchParams.get("record");
+  const records = useNullResultRecords();
 
-  const [plannedIdea, setPlannedIdea] = useState(PRESET_IDEAS[0].text);
+  const initialRecordText = focusRecordId
+    ? records.find((r) => r.id === focusRecordId)?.hypothesis
+    : undefined;
+
+  const [plannedIdea, setPlannedIdea] = useState(
+    initialRecordText || PRESET_IDEAS[0].text
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [advisory, setAdvisory] = useState<Advisory | null>(null);
@@ -124,6 +123,7 @@ export function PreflightChecker() {
             safePivot: r.safePivot,
             verdict: r.reviewer.verdict,
             severityScore: r.severityScore,
+            rigorScore: r.reviewer.rigorScore,
           })),
         }),
       });
@@ -306,20 +306,33 @@ export function PreflightChecker() {
                 {matches.map((m) => {
                   const isCollision = advisory.matchedIds.includes(m.record.id);
                   return (
-                    <div
+                    <Link
                       key={m.record.id}
+                      href={`/graph?record=${encodeURIComponent(m.record.id)}`}
                       className={cn(
-                        "rounded-xl border p-3.5",
+                        "block rounded-xl border p-3.5 transition-colors hover:border-sky-400/50",
                         isCollision
                           ? "border-rose-500/40 bg-rose-500/8"
                           : "border-border-subtle bg-background/50"
                       )}
                     >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="text-rose-300">{m.record.id}</span>
-                        <span className="text-muted">
-                          {m.lexicalScore}% term overlap
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-rose-300">{m.record.id}</span>
+                          <span className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-[9px] text-muted">
+                            {m.record.verdict.replaceAll("_", " ")}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {typeof m.record.rigorScore === "number" && (
+                            <span className="rounded border border-sky-400/25 bg-sky-400/10 px-1.5 py-0.5 text-[9px] text-sky-300">
+                              Rigor {m.record.rigorScore}/100
+                            </span>
+                          )}
+                          <span className="text-muted">
+                            {m.lexicalScore}% term overlap
+                          </span>
+                        </div>
                       </div>
                       <p className="mt-1 text-xs font-semibold text-foreground">
                         {m.record.title}
@@ -327,14 +340,14 @@ export function PreflightChecker() {
                       <p className="mt-1 line-clamp-2 text-[11px] text-muted">
                         {m.record.failureCondition}
                       </p>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>
 
               <div className="mt-4 flex justify-end">
                 <Link
-                  href="/graph"
+                  href={`/graph?record=${encodeURIComponent(advisory.matchedIds[0] || matches[0].record.id)}`}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-4 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-400/20"
                 >
                   Inspect on Dead-End Knowledge Graph

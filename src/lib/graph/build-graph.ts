@@ -142,11 +142,11 @@ export function buildSingleRecordGraph(record: NullResultRecord): {
     }
   );
 
-  // Attach real verified papers on the rightmost column
-  const visiblePapers = record.papers.slice(0, 4);
+  // Attach real verified papers on the rightmost column (up to 6 for rich evidence view)
+  const visiblePapers = record.papers.slice(0, 6);
   visiblePapers.forEach((paper, idx) => {
     const pid = `${pfx}:paper:${idx}`;
-    const y = idx * 185 - Math.max(0, (visiblePapers.length - 2) * 50);
+    const y = idx * 175 - Math.max(0, (visiblePapers.length - 3) * 70);
 
     nodes.push({
       id: pid,
