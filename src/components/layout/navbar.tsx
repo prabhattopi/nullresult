@@ -6,9 +6,10 @@ import { FlaskConical, Menu, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/constants";
 
 const ANCHOR_LINKS = [
+  { label: "Autopsy Studio", href: "/autopsy" },
   { label: "Pipeline", href: "/#pipeline" },
   { label: "Signal Map", href: "/#anatomy" },
-  { label: "Anti-Paper Preview", href: "/#preview" },
+  { label: "Preview", href: "/#preview" },
 ] as const;
 
 export function Navbar() {
@@ -52,13 +53,13 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/8 px-3 py-1 font-mono text-[11px] text-emerald-300">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            PHASE 1 · SHELL READY
+            PHASE 2 · INGESTION LIVE
           </span>
           <Link
-            href="/#preview"
+            href="/autopsy"
             className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-sm font-medium text-rose-100 transition-all hover:bg-rose-500/25"
           >
-            Explore Concept
+            Open Autopsy Studio
           </Link>
         </div>
 
@@ -91,7 +92,7 @@ export function Navbar() {
             <div className="mt-2 border-t border-border-subtle pt-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/8 px-3 py-1 font-mono text-[11px] text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                PHASE 1 · SHELL READY
+                PHASE 2 · INGESTION LIVE
               </span>
             </div>
           </div>

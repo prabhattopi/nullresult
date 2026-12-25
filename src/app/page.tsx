@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
@@ -29,8 +30,8 @@ const SAMPLE_PREVIEW = {
 
 const BUILD_PHASES = [
   { num: "1", label: "Scaffold & Design System", status: "Done" },
-  { num: "2", label: "Schema & .ipynb Parser", status: "Next" },
-  { num: "3", label: "Gemini + Groq Reviewer #2", status: "Queued" },
+  { num: "2", label: "Schema & .ipynb Parser", status: "Done" },
+  { num: "3", label: "Gemini + Groq Reviewer #2", status: "Next" },
   { num: "4", label: "OpenAlex / arXiv Live Verify", status: "Queued" },
   { num: "5", label: "React Flow Graph & Pre-Flight", status: "Queued" },
   { num: "6", label: "Anti-Paper Card & Adaption Labs", status: "Queued" },
@@ -65,13 +66,13 @@ export default function HomePage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#preview"
+            <Link
+              href="/autopsy"
               className="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-all hover:bg-rose-400"
             >
-              Inspect Sample Anti-Paper
+              Launch Autopsy Studio
               <ArrowRight className="h-4 w-4" />
-            </a>
+            </Link>
             <a
               href="#pipeline"
               className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface/80 px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
@@ -280,7 +281,7 @@ export default function HomePage() {
               Phase-by-Phase Build Progress
             </h3>
             <span className="font-mono text-[11px] text-emerald-300">
-              1 / 7 Complete
+              2 / 7 Complete
             </span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
