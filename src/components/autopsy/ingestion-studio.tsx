@@ -12,16 +12,34 @@ import {
   FileText,
   Fingerprint,
   Gauge,
+  Loader2,
   Package,
   Sparkles,
   TerminalSquare,
   Trash2,
   Upload,
 } from "lucide-react";
+import { AutopsyReport } from "@/components/autopsy/autopsy-report";
 import { SAMPLE_ARTIFACTS, type SampleArtifact } from "@/data/sample-artifacts";
 import { parseExperimentArtifact } from "@/lib/parser";
 import { cn, shortHash } from "@/lib/utils";
-import type { ParsedArtifact } from "@/types/nullresult";
+import type { NullResultRecord, ParsedArtifact } from "@/types/nullresult";
+
+interface HealthStatus {
+  hasGemini: boolean;
+  geminiModel: string;
+  hasGroq: boolean;
+  groqModel: string;
+  hasAdaption: boolean;
+  hasSupabase: boolean;
+  hasOpenAlexEmail: boolean;
+}
+
+interface AutopsyTimings {
+  geminiMs: number;
+  groqMs: number;
+  totalMs: number;
+}
 
 const ACCEPTED_EXTENSIONS = [".ipynb", ".log", ".txt", ".md", ".json"];
 
@@ -56,7 +74,26 @@ export function IngestionStudio() {
   const [showTranscript, setShowTranscript] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [authorName, setAuthorName] = useState("");
+  const [isRunning, setIsRunning] = useState(false);
+  const [runStage, setRunStage] = useState<string>("");
+  const [runError, setRunError] = useState<string | null>(null);
+  const [record, setRecord] = useState<NullResultRecord | null>(null);
+  const [timings, setTimings] = useState<AutopsyTimings | null>(null);
+  const [health, setHealth] = useState<HealthStatus | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Check configured server integrations safely (booleans only, zero secrets)
+  useEffect(() => {
+    void fetch("/api/health")
+      .then((res) => res.json())
+      .then((data: { ok?: boolean; integrations?: HealthStatus }) => {
+        if (data.ok && data.integrations) setHealth(data.integrations);
+      })
+      .catch(() => {
+        // Ignore silent status check failures
+      });
+  }, []);
 
   // Re-parse deterministically whenever rawInput or fileName changes (debounced)
   useEffect(() => {
@@ -135,14 +172,105 @@ export function IngestionStudio() {
     setFileName(null);
     setActiveSampleId(null);
     setUploadError(null);
+    setRunError(null);
+    setRecord(null);
+    setTimings(null);
     setParsed(null);
   }, []);
+
+  const handleRunAutopsy = useCallback(async () => {
+    if (!rawInput.trim() || rawInput.trim().length < 30) {
+      setRunError("Please paste or load at least 30 characters of experiment logs.");
+      return;
+    }
+
+    setIsRunning(true);
+    setRunError(null);
+    setRunStage("Stage 1/2: Gemini extracting failure anatomy…");
+
+    const stageTimer = window.setTimeout(() => {
+      setRunStage("Stage 2/2: Groq Reviewer #2 auditing for bugs & leakage…");
+    }, 2400);
+
+    try {
+      const response = await fetch("/api/autopsy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawInput,
+          fileName,
+          authorName: authorName.trim() || undefined,
+        }),
+      });
+
+      const payload = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        record?: NullResultRecord;
+        timings?: AutopsyTimings;
+      };
+
+      if (!response.ok || !payload.ok || !payload.record) {
+        throw new Error(payload.error || "Autopsy engine returned an error.");
+      }
+
+      setRecord(payload.record);
+      setTimings(payload.timings ?? null);
+      window.setTimeout(() => {
+        document
+          .getElementById("autopsy-report")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    } catch (error) {
+      setRunError(
+        error instanceof Error ? error.message : "Failed to run AI autopsy."
+      );
+    } finally {
+      window.clearTimeout(stageTimer);
+      setIsRunning(false);
+      setRunStage("");
+    }
+  }, [rawInput, fileName, authorName]);
 
   const badge = parsed ? SOURCE_BADGE[parsed.sourceType] : null;
   const BadgeIcon = badge?.icon ?? FileText;
 
   return (
     <div className="space-y-6">
+      {/* Live Integration Health Strip */}
+      {health && (
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface/75 px-4 py-2.5 font-mono text-[11px]">
+          <span className="text-muted">LIVE BACKEND STATUS</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { label: `Gemini (${health.geminiModel})`, ok: health.hasGemini },
+              { label: `Groq (${health.groqModel})`, ok: health.hasGroq },
+              { label: "Adaption Labs", ok: health.hasAdaption },
+              { label: "Supabase", ok: health.hasSupabase },
+              { label: "OpenAlex Pool", ok: health.hasOpenAlexEmail },
+            ].map((item) => (
+              <span
+                key={item.label}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5",
+                  item.ok
+                    ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                )}
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    item.ok ? "bg-emerald-400" : "bg-rose-400"
+                  )}
+                />
+                {item.label}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Sample presets strip */}
       <section className="rounded-2xl border border-border-subtle bg-surface/80 p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -505,15 +633,61 @@ export function IngestionStudio() {
                   )}
                 </div>
 
-                {/* Phase 3 Action Preview */}
-                <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/6 p-3.5">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Transcript Verified &amp; Ready for Dual-Model Autopsy
-                  </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                    Phase 3 wires the live button here: Gemini extracts structured
-                    failure anatomy + Groq Reviewer #2 audits for bugs &amp; leakage.
+                {/* Live Phase 3 Dual-Model Autopsy Action */}
+                <div className="space-y-3 rounded-xl border border-rose-500/30 bg-rose-500/6 p-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="author-name"
+                      className="font-mono text-[10px] uppercase tracking-wider text-muted"
+                    >
+                      Researcher Attribution (optional)
+                    </label>
+                    <input
+                      id="author-name"
+                      type="text"
+                      value={authorName}
+                      onChange={(e) => setAuthorName(e.target.value)}
+                      placeholder="e.g. Prabhat Ranjan Singh"
+                      className="w-full rounded-lg border border-border-subtle bg-background/80 px-3 py-2 text-xs text-foreground placeholder:text-muted/60 focus:border-rose-400/60 focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleRunAutopsy()}
+                    disabled={isRunning || !parsed}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-all hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isRunning ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Running Dual-Model Autopsy…
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" />
+                        Run Dual-Model AI Autopsy
+                      </>
+                    )}
+                  </button>
+
+                  {isRunning && runStage && (
+                    <p className="text-center font-mono text-[11px] text-rose-200 animate-pulse">
+                      {runStage}
+                    </p>
+                  )}
+
+                  {runError && (
+                    <div className="rounded-lg border border-rose-500/45 bg-rose-950/60 p-3 text-xs leading-relaxed text-rose-200">
+                      <span className="font-semibold">Autopsy Error:</span>{" "}
+                      {runError}
+                    </div>
+                  )}
+
+                  <p className="text-[11px] leading-relaxed text-muted">
+                    Calls <span className="text-foreground">Gemini</span> for failure
+                    anatomy + <span className="text-foreground">Groq Reviewer #2</span>{" "}
+                    for bug/leakage cross-examination (server-side, keys protected).
                   </p>
                 </div>
               </div>
@@ -521,6 +695,9 @@ export function IngestionStudio() {
           </div>
         </aside>
       </div>
+
+      {/* Live Autopsy Report Output */}
+      {record && <AutopsyReport record={record} timings={timings} />}
     </div>
   );
 }
