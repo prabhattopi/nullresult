@@ -63,6 +63,16 @@ A live structured dataset exported from NullResult is uploaded on **Adaption Lab
   <img src="./public/adaption-dataset.png" alt="NullResult live dataset on Adaption Labs" width="100%" />
 </p>
 
+### Adaption Labs Auto-Generated Audit Analytics
+
+| Rigor vs. Severity by Audit | Methodological Concerns Matrix |
+| :---: | :---: |
+| ![Experimental rigor and problem severity by audit](./public/adaption-charts/rigor-severity.png) | ![Methodological concerns identified across five audits](./public/adaption-charts/concerns-heatmap.jpg) |
+
+| Diagnoses by Application Area | Recommended Safe Pivots by Verdict |
+| :---: | :---: |
+| ![Audit diagnoses across application areas](./public/adaption-charts/diagnoses-by-domain.png) | ![Recommended actions by audit diagnosis](./public/adaption-charts/actions-by-diagnosis.png) |
+
 To reproduce or append new records:
 
 1. Open `/library` and click **Adaption CSV**.
